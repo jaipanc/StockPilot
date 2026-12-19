@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="StockPilot.Application/StockPilot.Application.csproj" />
+  <Project Path="StockPilot.Domain/StockPilot.Domain.csproj" />
+  <Project Path="StockPilot.Infrastructure/StockPilot.Infrastructure.csproj" />
+  <Project Path="StockPilot.Web/StockPilot.Web.csproj" />
+</Solution>
