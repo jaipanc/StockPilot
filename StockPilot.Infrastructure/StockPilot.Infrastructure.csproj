@@ -23,4 +23,9 @@
     <ProjectReference Include="..\StockPilot.Domain\StockPilot.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Storage\" />
+    <Folder Include="Services\" />
+  </ItemGroup>
+
 </Project>

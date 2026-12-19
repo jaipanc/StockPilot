@@ -10,4 +10,15 @@
     <ProjectReference Include="..\StockPilot.Domain\StockPilot.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Abstractions\" />
+    <Folder Include="Common\" />
+    <Folder Include="Features\Inventory\" />
+    <Folder Include="Features\Expenses\" />
+    <Folder Include="Features\Dashboard\" />
+    <Folder Include="Features\Repairs\" />
+    <Folder Include="Features\Sales\" />
+    <Folder Include="Features\Purchasing\" />
+  </ItemGroup>
+
 </Project>

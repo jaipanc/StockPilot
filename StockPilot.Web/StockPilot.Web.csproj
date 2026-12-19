@@ -20,4 +20,9 @@
     <ProjectReference Include="..\StockPilot.Infrastructure\StockPilot.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Layout\" />
+    <Folder Include="Pages\" />
+  </ItemGroup>
+
 </Project>

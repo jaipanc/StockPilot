@@ -1,23 +1,26 @@
-using StockPilot.Web.Components;
 using Microsoft.EntityFrameworkCore;
 using StockPilot.Infrastructure.Data;
+using StockPilot.Web.Components;
 
 namespace StockPilot.Web
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-            builder.Services.AddRazorComponents()
-                .AddInteractiveServerComponents();
+            builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
-            var connectionString = builder.Configuration.GetConnectionString("StockPilot") ?? throw new InvalidOperationException("StockPilot database connection string is missing.");
+            var connectionString = builder.Configuration.GetConnectionString("StockPilot")
+                ?? throw new InvalidOperationException(
+                    "StockPilot database connection string is missing."
+                );
 
-            builder.Services.AddDbContext<StockPilotDbContext>(options =>
-                options.UseSqlServer(connectionString));
+            builder.Services.AddDbContextFactory<StockPilotDbContext>(options =>
+                options.UseSqlServer(connectionString)
+            );
 
             var app = builder.Build();
 
@@ -35,10 +38,9 @@ namespace StockPilot.Web
             app.UseAntiforgery();
 
             app.MapStaticAssets();
-            app.MapRazorComponents<App>()
-                .AddInteractiveServerRenderMode();
+            app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }
