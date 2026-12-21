@@ -160,4 +160,140 @@ public class SupplierService(IDbContextFactory<StockPilotDbContext> dbContextFac
 
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<SupplierDetailsDto?> GetByIdAsync(
+    long partyId,
+    CancellationToken cancellationToken = default)
+    {
+        if (partyId <= 0)
+            return null;
+
+        await using var db =
+            await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.Parties
+            .AsNoTracking()
+            .Where(p => p.PartyId == partyId)
+            .Where(p => p.RoleCodes.Any(r => r.RoleCode == "SUPPLIER"))
+            .Select(p => new SupplierDetailsDto
+            {
+                PartyId = p.PartyId,
+                DisplayName = p.DisplayName,
+                PartyType = p.PartyType,
+                CompanyName = p.CompanyName,
+                ContactName = p.ContactName,
+                Phone = p.Phone,
+                Email = p.Email,
+                AddressLine1 = p.AddressLine1,
+                AddressLine2 = p.AddressLine2,
+                City = p.City,
+                Province = p.Province,
+                PostalCode = p.PostalCode,
+                CountryCode = p.CountryCode,
+                Notes = p.Notes,
+                IsActive = p.IsActive,
+                CreatedAtUtc = p.CreatedAtUtc
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SupplierPurchaseHistoryDto>> GetPurchaseHistoryAsync(
+    long partyId,
+    CancellationToken cancellationToken = default)
+    {
+        if (partyId <= 0)
+            return [];
+
+        await using var db =
+            await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.PurchaseBatches
+            .AsNoTracking()
+            .Where(b =>
+                b.SupplierPartyId == partyId &&
+                !b.IsDeleted)
+            .OrderByDescending(b => b.PurchaseDate)
+            .ThenByDescending(b => b.PurchaseBatchId)
+            .Select(b => new SupplierPurchaseHistoryDto
+            {
+                PurchaseBatchId = b.PurchaseBatchId,
+                BatchNumber = b.BatchNumber,
+                PurchaseDate = b.PurchaseDate,
+                BatchStatus = b.BatchStatus,
+                Source = b.Source,
+                ReferenceNumber = b.ReferenceNumber,
+
+                TotalQuantity = b.PurchaseLines
+                    .Where(l => !l.IsDeleted)
+                    .Sum(l => l.Quantity),
+
+                ReceivedQuantity = b.PurchaseLines
+                    .Where(l => !l.IsDeleted)
+                    .Sum(l => l.ReceivedQuantity),
+
+                PurchaseTotal = b.PurchaseLines
+                    .Where(l => !l.IsDeleted)
+                    .Sum(l => l.LineTotal ?? 0m)
+            })
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PurchaseBatchDetailsDto?> GetPurchaseBatchDetailsAsync(
+    long purchaseBatchId,
+    CancellationToken cancellationToken = default)
+    {
+        if (purchaseBatchId <= 0)
+            return null;
+
+        await using var db =
+            await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.PurchaseBatches
+            .AsNoTracking()
+            .Where(b =>
+                b.PurchaseBatchId == purchaseBatchId &&
+                !b.IsDeleted)
+            .Select(b => new PurchaseBatchDetailsDto
+            {
+                PurchaseBatchId = b.PurchaseBatchId,
+                BatchNumber = b.BatchNumber,
+                PurchaseDate = b.PurchaseDate,
+                BatchStatus = b.BatchStatus,
+
+                SupplierPartyId = b.SupplierPartyId,
+                SupplierName = b.SupplierParty != null
+                    ? b.SupplierParty.DisplayName
+                    : null,
+
+                Source = b.Source,
+                ReferenceNumber = b.ReferenceNumber,
+                Remarks = b.Remarks,
+
+                Lines = b.PurchaseLines
+                    .Where(l => !l.IsDeleted)
+                    .OrderBy(l => l.LineNumber)
+                    .Select(l => new PurchaseBatchLineDto
+                    {
+                        PurchaseLineId = l.PurchaseLineId,
+                        LineNumber = l.LineNumber,
+                        Description = l.Description,
+
+                        ProductModelName = l.ProductModel != null
+                            ? l.ProductModel.ModelName
+                            : null,
+
+                        Quantity = l.Quantity,
+                        ReceivedQuantity = l.ReceivedQuantity,
+
+                        UnitCost = l.UnitCost,
+                        DiscountAmount = l.DiscountAmount,
+                        TaxAmount = l.TaxAmount,
+                        LineTotal = l.LineTotal ?? 0m,
+
+                        Remarks = l.Remarks
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }

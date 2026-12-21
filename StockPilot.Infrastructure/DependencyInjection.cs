@@ -18,6 +18,7 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString));
         services.AddScoped<IInventorySummaryService, InventorySummaryService>();
         services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IPurchasingService, PurchasingService>();
         return services;
     }
 }

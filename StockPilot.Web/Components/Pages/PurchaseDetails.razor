@@ -1,0 +1,228 @@
+﻿@page "/purchases/{PurchaseBatchId:long}"
+
+@using StockPilot.Application.Abstractions.Purchasing
+@using StockPilot.Application.Features.Purchasing
+
+@inject ISupplierService SupplierService
+@inject NavigationManager Navigation
+
+<PageTitle>Purchase Details - StockPilot</PageTitle>
+
+<div class="container-fluid">
+
+    @if (isLoading)
+    {
+        <div class="text-muted">Loading purchase details...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="GoBack">
+            Back
+        </button>
+    }
+    else if (purchase is null)
+    {
+        <div class="alert alert-warning">
+            Purchase batch not found.
+        </div>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="GoBack">
+            Back
+        </button>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="mb-1">Purchase Details</h3>
+                <div class="text-muted">
+                    Batch: @(purchase.BatchNumber ?? $"#{purchase.PurchaseBatchId}")
+                </div>
+            </div>
+
+            <button class="btn btn-outline-secondary"
+                    @onclick="GoBack">
+                Back
+            </button>
+        </div>
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-3">
+                <div class="card p-3 h-100">
+                    <div class="text-muted small">Purchase Date</div>
+                    <h5 class="mb-0">@purchase.PurchaseDate.ToString("dd MMM yyyy")</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card p-3 h-100">
+                    <div class="text-muted small">Status</div>
+                    <h5 class="mb-0">@purchase.BatchStatus</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card p-3 h-100">
+                    <div class="text-muted small">Units Ordered</div>
+                    <h5 class="mb-0">@purchase.TotalQuantity</h5>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card p-3 h-100">
+                    <div class="text-muted small">Purchase Total</div>
+                    <h5 class="mb-0">@purchase.PurchaseTotal.ToString("C2")</h5>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card p-3 mb-4">
+            <h5 class="mb-3">Supplier & Purchase Information</h5>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="text-muted small">Supplier</div>
+                    @if (purchase.SupplierPartyId.HasValue)
+                    {
+                        <a href="@($"/suppliers/{purchase.SupplierPartyId}")">
+                            @(purchase.SupplierName ?? "View supplier")
+                        </a>
+                    }
+                    else
+                    {
+                        <div>—</div>
+                    }
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Source</div>
+                    <div>@(purchase.Source ?? "—")</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Reference Number</div>
+                    <div>@(purchase.ReferenceNumber ?? "—")</div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(purchase.Remarks))
+            {
+                <hr />
+                <div class="text-muted small">Remarks</div>
+                <div>@purchase.Remarks</div>
+            }
+
+        </div>
+
+        <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Purchase Items</h5>
+                <span class="text-muted small">
+                    @purchase.Lines.Count item line(s)
+                </span>
+            </div>
+
+            @if (purchase.Lines.Count == 0)
+            {
+                <div class="text-center text-muted py-4">
+                    No purchase lines found.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Line</th>
+                                <th>Description</th>
+                                <th>Product Model</th>
+                                <th class="text-end">Ordered</th>
+                                <th class="text-end">Received</th>
+                                <th class="text-end">Unit Cost</th>
+                                <th class="text-end">Discount</th>
+                                <th class="text-end">Tax</th>
+                                <th class="text-end">Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in purchase.Lines)
+                            {
+                                <tr>
+                                    <td>@line.LineNumber</td>
+                                    <td>
+                                        @line.Description
+
+                                        @if (!string.IsNullOrWhiteSpace(line.Remarks))
+                                        {
+                                            <div class="text-muted small">
+                                                @line.Remarks
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>@(line.ProductModelName ?? "—")</td>
+                                    <td class="text-end">@line.Quantity</td>
+                                    <td class="text-end">@line.ReceivedQuantity</td>
+                                    <td class="text-end">@line.UnitCost.ToString("C2")</td>
+                                    <td class="text-end">@line.DiscountAmount.ToString("C2")</td>
+                                    <td class="text-end">@line.TaxAmount.ToString("C2")</td>
+                                    <td class="text-end">@line.LineTotal.ToString("C2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td colspan="3">Total</td>
+                                <td class="text-end">@purchase.TotalQuantity</td>
+                                <td class="text-end">@purchase.TotalReceivedQuantity</td>
+                                <td colspan="3"></td>
+                                <td class="text-end">@purchase.PurchaseTotal.ToString("C2")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public long PurchaseBatchId { get; set; }
+
+    private PurchaseBatchDetailsDto? purchase;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        purchase = null;
+
+        try
+        {
+            purchase = await SupplierService.GetPurchaseBatchDetailsAsync(
+                PurchaseBatchId);
+        }
+        catch
+        {
+            errorMessage = "Unable to load purchase details.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/suppliers");
+    }
+}

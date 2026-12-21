@@ -1,0 +1,296 @@
+﻿@page "/suppliers/{PartyId:long}"
+
+@using StockPilot.Application.Abstractions.Purchasing
+@using StockPilot.Application.Features.Purchasing
+
+@inject ISupplierService SupplierService
+@inject NavigationManager Navigation
+
+<PageTitle>Supplier Details | StockPilot</PageTitle>
+
+@if (isLoading)
+{
+    <p>Loading supplier...</p>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+
+    <button class="btn btn-secondary"
+            @onclick="BackToSuppliers">
+        Back to Suppliers
+    </button>
+}
+else if (supplier != null)
+{
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>@supplier.DisplayName</h1>
+            <p class="text-muted mb-0">Supplier details</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="@($"/suppliers/edit/{supplier.PartyId}")"
+               class="btn btn-primary">
+                Edit Supplier
+            </a>
+
+            <button class="btn btn-outline-secondary"
+                    @onclick="BackToSuppliers">
+                Back
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>General Information</h5>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Supplier ID</dt>
+                    <dd class="col-sm-7">@supplier.PartyId</dd>
+
+                    <dt class="col-sm-5">Display Name</dt>
+                    <dd class="col-sm-7">@supplier.DisplayName</dd>
+
+                    <dt class="col-sm-5">Party Type</dt>
+                    <dd class="col-sm-7">@supplier.PartyType</dd>
+
+                    <dt class="col-sm-5">Company Name</dt>
+                    <dd class="col-sm-7">@(supplier.CompanyName ?? "-")</dd>
+
+                    <dt class="col-sm-5">Contact Name</dt>
+                    <dd class="col-sm-7">@(supplier.ContactName ?? "-")</dd>
+
+                    <dt class="col-sm-5">Status</dt>
+                    <dd class="col-sm-7">
+                        @if (supplier.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactive</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Contact Information</h5>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Phone</dt>
+                    <dd class="col-sm-8">@(supplier.Phone ?? "-")</dd>
+
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8">@(supplier.Email ?? "-")</dd>
+
+                    <dt class="col-sm-4">Address</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrWhiteSpace(supplier.AddressLine1))
+                        {
+                            @supplier.AddressLine1
+                            <br />
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(supplier.AddressLine2))
+                        {
+                            @supplier.AddressLine2
+                            <br />
+                        }
+
+                        @string.Join(", ",
+                            new[]
+                            {
+                                supplier.City,
+                                supplier.Province,
+                                supplier.PostalCode,
+                                supplier.CountryCode
+                            }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="row g-3">
+
+                <div class="col-md-3">
+                    <div class="card p-3 h-100">
+                        <div class="text-muted small">Purchase Batches</div>
+                        <h3 class="mb-0">@TotalPurchaseBatches</h3>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card p-3 h-100">
+                        <div class="text-muted small">Units Ordered</div>
+                        <h3 class="mb-0">@TotalUnitsOrdered</h3>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card p-3 h-100">
+                        <div class="text-muted small">Units Received</div>
+                        <h3 class="mb-0">@TotalUnitsReceived</h3>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card p-3 h-100">
+                        <div class="text-muted small">Purchase Value</div>
+                        <h3 class="mb-0">@TotalPurchaseValue.ToString("C2")</h3>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Purchase History</h5>
+                    <span class="text-muted small">
+                        @purchaseHistory.Count purchase batch(es)
+                    </span>
+                </div>
+
+                @if (!purchaseHistory.Any())
+                {
+                    <div class="text-center py-4 text-muted">
+                        No purchase history found for this supplier.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Batch Number</th>
+                                    <th>Purchase Date</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Ordered</th>
+                                    <th class="text-end">Received</th>
+                                    <th class="text-end">Purchase Total</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var purchase in purchaseHistory)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a href="@($"/purchases/{purchase.PurchaseBatchId}")">
+                                                @(purchase.BatchNumber ?? $"#{purchase.PurchaseBatchId}")
+                                            </a>
+                                        </td>
+
+                                        <td>
+                                            @purchase.PurchaseDate.ToString("yyyy-MM-dd")
+                                        </td>
+
+                                        <td>
+                                            <span class="badge bg-secondary">
+                                                @purchase.BatchStatus
+                                            </span>
+                                        </td>
+
+                                        <td class="text-end">
+                                            @purchase.TotalQuantity
+                                        </td>
+
+                                        <td class="text-end">
+                                            @purchase.ReceivedQuantity
+                                        </td>
+
+                                        <td class="text-end">
+                                            @purchase.PurchaseTotal.ToString("C2")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th colspan="3">Total</th>
+                                    <th class="text-end">
+                                        @purchaseHistory.Sum(x => x.TotalQuantity)
+                                    </th>
+                                    <th class="text-end">
+                                        @purchaseHistory.Sum(x => x.ReceivedQuantity)
+                                    </th>
+                                    <th class="text-end">
+                                        @purchaseHistory.Sum(x => x.PurchaseTotal).ToString("C2")
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+    </div>
+}
+
+@code {
+    [Parameter]
+    public long PartyId { get; set; }
+
+    private SupplierDetailsDto? supplier;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private List<SupplierPurchaseHistoryDto> purchaseHistory = [];
+
+    private int TotalPurchaseBatches => purchaseHistory.Count;
+
+    private int TotalUnitsOrdered => purchaseHistory.Sum(x => x.TotalQuantity);
+
+    private int TotalUnitsReceived => purchaseHistory.Sum(x => x.ReceivedQuantity);
+
+    private decimal TotalPurchaseValue => purchaseHistory.Sum(x => x.PurchaseTotal);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        supplier = null;
+
+        try
+        {
+            purchaseHistory = [];
+            supplier = await SupplierService.GetByIdAsync(PartyId);
+
+            if (supplier != null)
+            {
+                var history = await SupplierService.GetPurchaseHistoryAsync(PartyId);
+                purchaseHistory = history.ToList();
+            }
+
+            if (supplier == null)
+            {
+                errorMessage = "Supplier not found.";
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to load supplier details.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void BackToSuppliers()
+    {
+        Navigation.NavigateTo("/suppliers");
+    }
+}

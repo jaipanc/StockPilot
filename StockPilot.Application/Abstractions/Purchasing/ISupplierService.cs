@@ -15,7 +15,23 @@ public interface ISupplierService
         CancellationToken cancellationToken = default
     );
     Task SetActiveStatusAsync(
-    long partyId,
-    bool isActive,
-    CancellationToken cancellationToken = default);
+        long partyId,
+        bool isActive,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<SupplierDetailsDto?> GetByIdAsync(
+        long partyId,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<IReadOnlyList<SupplierPurchaseHistoryDto>> GetPurchaseHistoryAsync(
+        long partyId,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<PurchaseBatchDetailsDto?> GetPurchaseBatchDetailsAsync(
+        long purchaseBatchId,
+        CancellationToken cancellationToken = default
+    );
 }
