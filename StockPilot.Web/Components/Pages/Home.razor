@@ -1,7 +1,82 @@
 ﻿@page "/"
+@using StockPilot.Application.Abstractions.Inventory
+@using StockPilot.Application.Features.Inventory
+@inject IInventorySummaryService InventoryService
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard | StockPilot</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>StockPilot Dashboard</h1>
 
-Welcome to your new app.
+<p>Inventory overview</p>
+
+@if (isLoading)
+{
+    <p>Loading inventory...</p>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (summary is not null)
+{
+    <div class="row g-3 mt-2">
+
+        <div class="col-md-4 col-lg">
+            <div class="card p-3 h-100">
+                <h6>Total Items</h6>
+                <h2>@summary.TotalItems</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg">
+            <div class="card p-3 h-100">
+                <h6>Available</h6>
+                <h2>@summary.AvailableItems</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg">
+            <div class="card p-3 h-100">
+                <h6>Reserved</h6>
+                <h2>@summary.ReservedItems</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg">
+            <div class="card p-3 h-100">
+                <h6>Under Repair</h6>
+                <h2>@summary.UnderRepairItems</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg">
+            <div class="card p-3 h-100">
+                <h6>Ready for Sale</h6>
+                <h2>@summary.ReadyForSaleItems</h2>
+            </div>
+        </div>
+
+    </div>
+}
+
+@code {
+    private InventorySummaryDto? summary;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            summary = await InventoryService.GetSummaryAsync();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to load inventory summary.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
