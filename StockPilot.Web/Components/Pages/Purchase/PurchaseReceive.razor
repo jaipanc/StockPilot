@@ -1,0 +1,306 @@
+﻿@page "/purchases/{PurchaseBatchId:long}/receive"
+
+@using Microsoft.AspNetCore.Components.Forms
+@using StockPilot.Application.Abstractions.Purchasing
+@using StockPilot.Application.Features.Purchasing
+
+@inject ISupplierService SupplierService
+@inject IPurchaseReceivingService ReceivingService
+@inject NavigationManager Navigation
+
+<PageTitle>Receive Goods | StockPilot</PageTitle>
+
+<div class="container-fluid">
+
+    @if (isLoading)
+    {
+        <div class="text-muted">Loading purchase details...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage) && purchase is null)
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="GoBack">
+            Back
+        </button>
+    }
+    else if (purchase is not null)
+    {
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="mb-1">Receive Goods</h3>
+                <div class="text-muted">
+                    Batch: @(purchase.BatchNumber ?? $"#{purchase.PurchaseBatchId}")
+                </div>
+            </div>
+
+            <button class="btn btn-outline-secondary"
+                    @onclick="GoBack">
+                Back to Purchase
+            </button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="card p-3 mb-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="text-muted small">Purchase Status</div>
+                    <strong>@purchase.BatchStatus</strong>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Units Ordered</div>
+                    <strong>@purchase.TotalQuantity</strong>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Previously Received</div>
+                    <strong>@purchase.TotalReceivedQuantity</strong>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Outstanding</div>
+                    <strong>@(purchase.TotalQuantity - purchase.TotalReceivedQuantity)</strong>
+                </div>
+            </div>
+        </div>
+
+        <EditForm Model="@formModel" OnValidSubmit="SaveReceipt">
+            <div class="card p-3 mb-4">
+                <h5 class="mb-3">Receipt Information</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Received Date</label>
+                        <InputDate class="form-control"
+                                   @bind-Value="receivedDate" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Supplier Reference</label>
+                        <InputText class="form-control"
+                                   @bind-Value="supplierReference" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">Remarks</label>
+                        <InputTextArea class="form-control"
+                                       @bind-Value="remarks"
+                                       rows="2" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card p-3 mb-4">
+                <h5 class="mb-3">Items to Receive</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-end">Ordered</th>
+                                <th class="text-end">Received</th>
+                                <th class="text-end">Remaining</th>
+                                <th style="width: 160px;">Receive Now</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var line in receiptLines)
+                            {
+                                <tr>
+                                    <td>@line.Description</td>
+                                    <td class="text-end">@line.Quantity</td>
+                                    <td class="text-end">@line.ReceivedQuantity</td>
+                                    <td class="text-end">@line.RemainingQuantity</td>
+                                    <td>
+                                        <InputNumber class="form-control"
+                                                     @bind-Value="line.QuantityToReceive"
+                                                     min="0"
+                                                     max="@line.RemainingQuantity" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-muted small">
+                    Enter the quantity physically received for each line.
+                    Leave zero for items not received in this delivery.
+                </div>
+            </div>
+
+            @if (purchase.BatchStatus == "Draft" ||
+                 purchase.BatchStatus == "PartiallyReceived")
+            {
+                <div class="d-flex justify-content-end gap-2 mb-4">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            @onclick="GoBack">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            disabled="@isSaving">
+                        @(isSaving ? "Saving..." : "Save Receipt")
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    This purchase batch cannot receive additional goods.
+                </div>
+            }
+        </EditForm>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public long PurchaseBatchId { get; set; }
+
+    private PurchaseBatchDetailsDto? purchase;
+
+    private List<ReceiptLineInput> receiptLines = new();
+
+    private DateOnly receivedDate = DateOnly.FromDateTime(DateTime.Today);
+
+    private string? supplierReference;
+    private string? remarks;
+    private string? errorMessage;
+
+    private bool isLoading = true;
+    private bool isSaving;
+
+    private ReceiptFormModel formModel = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        purchase = null;
+        receiptLines.Clear();
+
+        try
+        {
+            purchase = await SupplierService.GetPurchaseBatchDetailsAsync(
+                PurchaseBatchId);
+
+            if (purchase is null)
+                return;
+
+            receiptLines = purchase.Lines
+                .Select(line => new ReceiptLineInput
+                {
+                    PurchaseLineId = line.PurchaseLineId,
+                    Description = line.Description,
+                    Quantity = line.Quantity,
+                    ReceivedQuantity = line.ReceivedQuantity,
+                    RemainingQuantity =
+                        line.Quantity - line.ReceivedQuantity
+                })
+                .ToList();
+        }
+        catch
+        {
+            errorMessage = "Unable to load purchase details.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveReceipt()
+    {
+        if (purchase is null || isSaving)
+            return;
+
+        errorMessage = null;
+
+        var selectedLines = receiptLines
+            .Where(l => l.QuantityToReceive > 0)
+            .ToList();
+
+        if (selectedLines.Count == 0)
+        {
+            errorMessage =
+                "Enter a quantity to receive for at least one item.";
+            return;
+        }
+
+        if (selectedLines.Any(l =>
+            l.QuantityToReceive > l.RemainingQuantity))
+        {
+            errorMessage =
+                "A receiving quantity cannot exceed the remaining quantity.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            var request = new CreatePurchaseReceiptRequest
+            {
+                PurchaseBatchId = PurchaseBatchId,
+                ReceivedDate = receivedDate,
+                SupplierReference = supplierReference,
+                Remarks = remarks,
+
+                Lines = selectedLines.Select(l =>
+                    new CreatePurchaseReceiptLineRequest
+                    {
+                        PurchaseLineId = l.PurchaseLineId,
+                        QuantityReceived = l.QuantityToReceive
+                    }).ToList()
+            };
+
+            var result = await ReceivingService.ReceivePurchaseAsync(request);
+
+            Navigation.NavigateTo(
+                $"/purchases/{result.PurchaseBatchId}");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo($"/purchases/{PurchaseBatchId}");
+    }
+
+    private class ReceiptLineInput
+    {
+        public long PurchaseLineId { get; set; }
+
+        public string Description { get; set; } = string.Empty;
+
+        public int Quantity { get; set; }
+
+        public int ReceivedQuantity { get; set; }
+
+        public int RemainingQuantity { get; set; }
+
+        public int QuantityToReceive { get; set; }
+    }
+
+    private class ReceiptFormModel
+    {
+    }
+}

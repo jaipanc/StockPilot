@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using StockPilot.Web.Components;
 using StockPilot.Application;
+using StockPilot.Application.Abstractions.Purchasing;
 using StockPilot.Infrastructure;
+using StockPilot.Infrastructure.Services.Purchasing;
+using StockPilot.Web.Components;
 
 namespace StockPilot.Web
 {
@@ -20,10 +22,6 @@ namespace StockPilot.Web
                 );
             builder.Services.AddApplication();
             builder.Services.AddInfrastructure(connectionString);
-            //builder.Services.AddDbContextFactory<StockPilotDbContext>(options =>
-            //    options.UseSqlServer(connectionString)
-            //);
-
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.

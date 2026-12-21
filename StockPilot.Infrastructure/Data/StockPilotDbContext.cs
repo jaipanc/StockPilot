@@ -797,19 +797,22 @@ public partial class StockPilotDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsPrimary]=(1))");
 
-            entity.HasIndex(e => new { e.IdentifierType, e.IdentifierValue }, "UX_ItemIdentifier_Type_Value").IsUnique();
+            entity.HasIndex(e => new { e.IdentifierType, e.IdentifierValue }, "UX_ItemIdentifier_Type_Value")
+                .IsUnique();
 
             entity.Property(e => e.CreatedAtUtc)
                 .HasPrecision(0)
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_ItemIdentifier_CreatedAtUtc");
+
             entity.Property(e => e.DeletedAtUtc).HasPrecision(0);
             entity.Property(e => e.DeletedReason).HasMaxLength(500);
             entity.Property(e => e.IdentifierType).HasMaxLength(40);
             entity.Property(e => e.IdentifierValue).HasMaxLength(150);
             entity.Property(e => e.Notes).HasMaxLength(500);
 
-            entity.HasOne(d => d.InventoryItem).WithOne(p => p.ItemIdentifier)
-                .HasForeignKey<ItemIdentifier>(d => d.InventoryItemId)
+            entity.HasOne(d => d.InventoryItem)
+                .WithMany(p => p.ItemIdentifiers)
+                .HasForeignKey(d => d.InventoryItemId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ItemIdentifier_InventoryItem");
         });

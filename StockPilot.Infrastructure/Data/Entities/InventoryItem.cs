@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace StockPilot.Infrastructure.Data.Entities;
+﻿namespace StockPilot.Infrastructure.Data.Entities;
 
 public partial class InventoryItem
 {
@@ -55,7 +52,7 @@ public partial class InventoryItem
 
     public virtual ICollection<ItemDismantling> ItemDismantlings { get; set; } = new List<ItemDismantling>();
 
-    public virtual ItemIdentifier? ItemIdentifier { get; set; }
+    public virtual ICollection<ItemIdentifier> ItemIdentifiers { get; set; } = [];
 
     public virtual PurchaseLine? PurchaseLine { get; set; }
 

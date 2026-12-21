@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace StockPilot.Infrastructure.Data.Entities;
+﻿namespace StockPilot.Infrastructure.Data.Entities;
 
 public partial class PurchaseBatch
 {
