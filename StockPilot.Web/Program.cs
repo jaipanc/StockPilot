@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using StockPilot.Infrastructure.Data;
 using StockPilot.Web.Components;
+using StockPilot.Application;
+using StockPilot.Infrastructure;
 
 namespace StockPilot.Web
 {
@@ -17,10 +18,11 @@ namespace StockPilot.Web
                 ?? throw new InvalidOperationException(
                     "StockPilot database connection string is missing."
                 );
-
-            builder.Services.AddDbContextFactory<StockPilotDbContext>(options =>
-                options.UseSqlServer(connectionString)
-            );
+            builder.Services.AddApplication();
+            builder.Services.AddInfrastructure(connectionString);
+            //builder.Services.AddDbContextFactory<StockPilotDbContext>(options =>
+            //    options.UseSqlServer(connectionString)
+            //);
 
             var app = builder.Build();
 
