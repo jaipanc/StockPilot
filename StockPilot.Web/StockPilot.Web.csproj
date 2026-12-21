@@ -21,7 +21,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Components\Pages\Inventory\" />
     <Folder Include="Components\Pages\Suppliers\" />
     <Folder Include="Layout\" />
     <Folder Include="Pages\" />

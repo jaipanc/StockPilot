@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddDbContextFactory<StockPilotDbContext>(options =>
             options.UseSqlServer(connectionString));
         services.AddScoped<IInventorySummaryService, InventorySummaryService>();
+        services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddScoped<IPurchasingService, PurchasingService>();
         services.AddScoped<IPurchaseReceivingService, PurchaseReceivingService>();

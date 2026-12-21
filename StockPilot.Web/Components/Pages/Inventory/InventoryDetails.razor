@@ -1,0 +1,223 @@
+﻿@page "/inventory/{InventoryItemId:long}"
+
+@using StockPilot.Application.Abstractions.Inventory
+@using StockPilot.Application.Features.Inventory
+
+@inject IInventoryService InventoryService
+@inject NavigationManager Navigation
+
+<PageTitle>Inventory Details | StockPilot</PageTitle>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <div class="text-muted mt-2">Loading inventory details...</div>
+    </div>
+}
+else if (item == null)
+{
+    <div class="alert alert-warning">
+        Inventory item not found.
+    </div>
+
+    <a href="/inventory" class="btn btn-outline-secondary">
+        Back to Inventory
+    </a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-1">Inventory Details</h3>
+            <div class="text-muted">
+                Item #@item.InventoryItemId
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="/inventory/@InventoryItemId/inspect"
+               class="btn btn-primary">
+                Inspect Item
+            </a>
+
+            <button class="btn btn-outline-secondary"
+                    @onclick="GoBack">
+                Back
+            </button>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h5 class="mb-3">Item Information</h5>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="text-muted small">Item Name</div>
+                <div class="fw-semibold">
+                    @(item.ItemName ?? "Not specified")
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small">Brand</div>
+                <div>@(item.BrandName ?? "Not specified")</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small">Model Number</div>
+                <div>@(item.ModelNumber ?? "Not specified")</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small">Purchase Description</div>
+                <div>@(item.PurchaseDescription ?? "Not specified")</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Condition</div>
+                <div>@item.ItemCondition</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Inventory Status</div>
+                <div>@item.InventoryStatus</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Workflow Stage</div>
+                <div>@item.WorkflowStage</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Received Date</div>
+                <div>
+                    @(item.ReceivedDate?.ToString("yyyy-MM-dd") ?? "—")
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Acquisition Cost</div>
+                <div>
+                    @(item.AcquisitionCost?.ToString("C2") ?? "Pending")
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Cost Status</div>
+                <div>@item.AcquisitionCostStatus</div>
+            </div>
+
+            <div class="col-12">
+                <div class="text-muted small">Notes</div>
+                <div>@(item.Notes ?? "No notes")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h5 class="mb-3">Identifiers</h5>
+
+        @if (!item.Identifiers.Any())
+        {
+            <div class="text-muted">
+                No identifiers recorded.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Value</th>
+                            <th>Primary</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var identifier in item.Identifiers)
+                        {
+                            <tr>
+                                <td>@identifier.IdentifierType</td>
+                                <td>@identifier.IdentifierValue</td>
+                                <td>
+                                    @if (identifier.IsPrimary)
+                                    {
+                                        <span class="badge bg-success">Primary</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="card p-3">
+        <h5 class="mb-3">Inspection History</h5>
+
+        @if (!item.Inspections.Any())
+        {
+            <div class="text-muted">
+                This item has not been inspected yet.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Result</th>
+                            <th>Physical</th>
+                            <th>Functional</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inspection in item.Inspections)
+                        {
+                            <tr>
+                                <td>@inspection.InspectionDate.ToString("yyyy-MM-dd")</td>
+                                <td>@inspection.InspectionType</td>
+                                <td>@inspection.InspectionResult</td>
+                                <td>@(inspection.PhysicalCondition ?? "—")</td>
+                                <td>@(inspection.FunctionalCondition ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public long InventoryItemId { get; set; }
+
+    private InventoryDetailsDto? item;
+    private bool isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+
+        item = await InventoryService.GetInventoryDetailsAsync(
+            InventoryItemId);
+
+        isLoading = false;
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/inventory");
+    }
+}

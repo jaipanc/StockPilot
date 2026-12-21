@@ -1,0 +1,143 @@
+﻿@page "/inventory"
+
+@using StockPilot.Application.Abstractions.Inventory
+@using StockPilot.Application.Features.Inventory
+
+@inject IInventoryService InventoryService
+
+<PageTitle>Inventory | StockPilot</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="mb-1">Inventory</h3>
+        <div class="text-muted">
+            Manage received and inspected inventory items.
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <div class="text-muted mt-2">Loading inventory...</div>
+    </div>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger">
+        @errorMessage
+    </div>
+}
+else if (!inventoryItems.Any())
+{
+    <div class="card p-4 text-center">
+        <h5>No inventory items found</h5>
+        <p class="text-muted mb-0">
+            Received inventory items will appear here.
+        </p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th>Identifier</th>
+                        <th>Condition</th>
+                        <th>Status</th>
+                        <th>Workflow</th>
+                        <th>Received</th>
+                        <th>Inspection</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in inventoryItems)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">
+                                    <a href="@($"/inventory/{item.InventoryItemId}")"
+                                       class="text-decoration-none">
+                                        @(item.ItemName ?? "Unspecified item")
+                                    </a>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.BrandName))
+                                {
+                                    <div class="text-muted small">
+                                        @item.BrandName
+                                    </div>
+                                }
+                                <div class="text-muted small">
+                                    Item #@item.InventoryItemId
+                                </div>
+                            </td>
+
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.PrimaryIdentifier))
+                                {
+                                    <div>@item.PrimaryIdentifier</div>
+                                    <div class="text-muted small">
+                                        @item.IdentifierType
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not recorded</span>
+                                }
+                            </td>
+
+                            <td>@item.ItemCondition</td>
+
+                            <td>@item.InventoryStatus</td>
+
+                            <td>@item.WorkflowStage</td>
+
+                            <td>
+                                @(item.ReceivedDate?.ToString("yyyy-MM-dd") ?? "—")
+                            </td>
+
+                            <td>
+                                @if (item.HasBeenInspected)
+                                {
+                                    <span class="badge bg-success">Inspected</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        Pending
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<InventoryListItemDto> inventoryItems = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            inventoryItems = await InventoryService.GetInventoryListAsync();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to load inventory. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

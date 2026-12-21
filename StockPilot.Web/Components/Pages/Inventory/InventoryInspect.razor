@@ -1,0 +1,280 @@
+﻿@page "/inventory/{InventoryItemId:long}/inspect"
+
+@using StockPilot.Application.Abstractions.Inventory
+@using StockPilot.Application.Features.Inventory
+@using Microsoft.AspNetCore.Components.Forms
+
+@inject IInventoryService InventoryService
+@inject NavigationManager Navigation
+
+<PageTitle>Inspect Inventory Item | StockPilot</PageTitle>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <div class="text-muted mt-2">Loading inventory item...</div>
+    </div>
+}
+else if (item == null)
+{
+    <div class="alert alert-warning">
+        Inventory item not found.
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-1">Inspect Inventory Item</h3>
+            <div class="text-muted">
+                Item #@item.InventoryItemId -
+                @(item.ItemName ?? "Unspecified item")
+            </div>
+        </div>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="GoBack">
+            Back
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    <EditForm Model="@request" OnValidSubmit="SaveInspection">
+
+        <div class="card p-3 mb-4">
+            <h5 class="mb-3">Inspection Information</h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">Inventory Item Condition</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="request.ItemCondition">
+                        <option value="Uninspected">Uninspected</option>
+                        <option value="New">New</option>
+                        <option value="Used">Used</option>
+                        <option value="Refurbished">Refurbished</option>
+                        <option value="Damaged">Damaged</option>
+                        <option value="ForParts">For Parts</option>
+                    </InputSelect>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Inspection Date</label>
+                    <InputDate class="form-control"
+                               @bind-Value="inspectionDate" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Inspection Type</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="request.InspectionType">
+                        <option value="Initial">Initial</option>
+                        <option value="PostRepair">Post Repair</option>
+                        <option value="PreSale">Pre Sale</option>
+                        <option value="FollowUp">Follow Up</option>
+                    </InputSelect>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Inspection Result</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="request.InspectionResult">
+                        <option value="Inconclusive">Inconclusive</option>
+                        <option value="Pass">Pass</option>
+                        <option value="PassWithIssues">Pass With Issues</option>
+                        <option value="Fail">Fail</option>
+                    </InputSelect>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-3 mb-4">
+            <h5 class="mb-3">Physical and Functional Condition</h5>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Physical Condition</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="request.PhysicalCondition">
+                        <option value="">Not assessed</option>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Good">Good</option>
+                        <option value="Fair">Fair</option>
+                        <option value="Poor">Poor</option>
+                        <option value="Damaged">Damaged</option>
+                    </InputSelect>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Functional Condition</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="request.FunctionalCondition">
+                        <option value="">Not assessed</option>
+                        <option value="Untested">Untested</option>
+                        <option value="FullyFunctional">Fully Functional</option>
+                        <option value="PartiallyFunctional">Partially Functional</option>
+                        <option value="NonFunctional">Non Functional</option>
+                    </InputSelect>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Battery Health (%) - Optional
+                    </label>
+                    <InputNumber class="form-control"
+                                 @bind-Value="request.BatteryHealthPercent"
+                                 min="0"
+                                 max="100"
+                                 step="0.01" />
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-3 mb-4">
+            <h5 class="mb-3">Inspection Findings</h5>
+
+            <div class="mb-3">
+                <label class="form-label">Defects</label>
+                <InputTextArea class="form-control"
+                               rows="3"
+                               @bind-Value="request.Defects" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Observations</label>
+                <InputTextArea class="form-control"
+                               rows="3"
+                               @bind-Value="request.Observations" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Recommended Action</label>
+                <InputTextArea class="form-control"
+                               rows="2"
+                               @bind-Value="request.RecommendedAction" />
+            </div>
+
+            <div>
+                <label class="form-label">Remarks</label>
+                <InputTextArea class="form-control"
+                               rows="2"
+                               @bind-Value="request.Remarks" />
+            </div>
+        </div>
+
+        <div class="card p-3 mb-4">
+            <h5 class="mb-3">Next Workflow Stage</h5>
+
+            <label class="form-label">Select next stage</label>
+
+            <InputSelect class="form-select"
+                         @bind-Value="request.NextWorkflowStage">
+                <option value="AwaitingInspection">Awaiting Inspection</option>
+                <option value="Testing">Testing</option>
+                <option value="NeedsRepair">Needs Repair</option>
+                <option value="Preparation">Preparation</option>
+                <option value="ReadyForSale">Ready For Sale</option>
+                <option value="Listed">Listed</option>
+            </InputSelect>
+
+            <div class="form-text">
+                The inventory status will not change automatically.
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    @onclick="GoBack">
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    disabled="@isSaving">
+                @if (isSaving)
+                {
+                    <span>Saving...</span>
+                }
+                else
+                {
+                    <span>Save Inspection</span>
+                }
+            </button>
+        </div>
+
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public long InventoryItemId { get; set; }
+
+    private InventoryDetailsDto? item;
+
+    private CreateInventoryInspectionRequest request = new();
+
+    private DateTime inspectionDate = DateTime.Today;
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+
+        item = await InventoryService.GetInventoryDetailsAsync(
+            InventoryItemId);
+
+        request = new CreateInventoryInspectionRequest
+        {
+            InventoryItemId = InventoryItemId,
+            InspectionType = item?.Inspections.Any() == true
+                ? "FollowUp"
+                : "Initial",
+            InspectionResult = "Inconclusive",
+            NextWorkflowStage = "AwaitingInspection"
+        };
+
+        isLoading = false;
+    }
+
+    private async Task SaveInspection()
+    {
+        if (isSaving)
+            return;
+
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            request.InspectionDate = inspectionDate;
+
+            await InventoryService.CreateInspectionAsync(request);
+
+            Navigation.NavigateTo($"/inventory/{InventoryItemId}");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo($"/inventory/{InventoryItemId}");
+    }
+}
