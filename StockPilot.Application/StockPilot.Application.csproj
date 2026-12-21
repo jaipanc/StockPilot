@@ -16,7 +16,6 @@
     <Folder Include="Features\Dashboard\" />
     <Folder Include="Features\Repairs\" />
     <Folder Include="Features\Sales\" />
-    <Folder Include="Features\Purchasing\" />
   </ItemGroup>
 
   <ItemGroup>

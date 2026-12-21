@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using StockPilot.Infrastructure.Data;
 using StockPilot.Application.Abstractions.Inventory;
 using StockPilot.Infrastructure.Services.Inventory;
+using StockPilot.Application.Abstractions.Purchasing;
+using StockPilot.Infrastructure.Services.Purchasing;
 
 namespace StockPilot.Infrastructure;
 
@@ -15,6 +17,7 @@ public static class DependencyInjection
         services.AddDbContextFactory<StockPilotDbContext>(options =>
             options.UseSqlServer(connectionString));
         services.AddScoped<IInventorySummaryService, InventorySummaryService>();
+        services.AddScoped<ISupplierService, SupplierService>();
         return services;
     }
 }
