@@ -45,5 +45,7 @@ public partial class PurchaseLine
 
     public virtual PurchaseBatch PurchaseBatch { get; set; } = null!;
 
+    public virtual ICollection<PurchaseReceiptLine> PurchaseReceiptLines { get; set; } = new List<PurchaseReceiptLine>();
+
     public virtual TaxCode? TaxCode { get; set; }
 }

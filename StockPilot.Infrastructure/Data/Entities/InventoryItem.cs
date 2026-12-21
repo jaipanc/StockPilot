@@ -33,6 +33,8 @@ public partial class InventoryItem
 
     public string WorkflowStage { get; set; } = null!;
 
+    public long? PurchaseReceiptLineId { get; set; }
+
     public virtual DismantledComponent? DismantledComponent { get; set; }
 
     public virtual ICollection<InventoryCostAllocationLine> InventoryCostAllocationLines { get; set; } = new List<InventoryCostAllocationLine>();
@@ -56,6 +58,8 @@ public partial class InventoryItem
     public virtual ItemIdentifier? ItemIdentifier { get; set; }
 
     public virtual PurchaseLine? PurchaseLine { get; set; }
+
+    public virtual PurchaseReceiptLine? PurchaseReceiptLine { get; set; }
 
     public virtual ICollection<SaleLine> SaleLines { get; set; } = new List<SaleLine>();
 

@@ -74,6 +74,10 @@ public partial class StockPilotDbContext : DbContext
 
     public virtual DbSet<PurchaseLine> PurchaseLines { get; set; }
 
+    public virtual DbSet<PurchaseReceipt> PurchaseReceipts { get; set; }
+
+    public virtual DbSet<PurchaseReceiptLine> PurchaseReceiptLines { get; set; }
+
     public virtual DbSet<Sale> Sales { get; set; }
 
     public virtual DbSet<SaleLine> SaleLines { get; set; }
@@ -96,45 +100,45 @@ public partial class StockPilotDbContext : DbContext
 
     public virtual DbSet<TaxCode> TaxCodes { get; set; }
 
-    public virtual DbSet<vw_CustomerOutstandingBalance> vw_CustomerOutstandingBalances { get; set; }
+    public virtual DbSet<VwCustomerOutstandingBalance> VwCustomerOutstandingBalances { get; set; }
 
-    public virtual DbSet<vw_CustomerRefundsMonthly> vw_CustomerRefundsMonthlies { get; set; }
+    public virtual DbSet<VwCustomerRefundsMonthly> VwCustomerRefundsMonthlies { get; set; }
 
-    public virtual DbSet<vw_DashboardExpenseKpi> vw_DashboardExpenseKpis { get; set; }
+    public virtual DbSet<VwDashboardExpenseKpi> VwDashboardExpenseKpis { get; set; }
 
-    public virtual DbSet<vw_DashboardInventoryKpi> vw_DashboardInventoryKpis { get; set; }
+    public virtual DbSet<VwDashboardInventoryKpi> VwDashboardInventoryKpis { get; set; }
 
-    public virtual DbSet<vw_DashboardOverview> vw_DashboardOverviews { get; set; }
+    public virtual DbSet<VwDashboardOverview> VwDashboardOverviews { get; set; }
 
-    public virtual DbSet<vw_DashboardRepairKpi> vw_DashboardRepairKpis { get; set; }
+    public virtual DbSet<VwDashboardRepairKpi> VwDashboardRepairKpis { get; set; }
 
-    public virtual DbSet<vw_DashboardSalesKpi> vw_DashboardSalesKpis { get; set; }
+    public virtual DbSet<VwDashboardSalesKpi> VwDashboardSalesKpis { get; set; }
 
-    public virtual DbSet<vw_DashboardSupplierKpi> vw_DashboardSupplierKpis { get; set; }
+    public virtual DbSet<VwDashboardSupplierKpi> VwDashboardSupplierKpis { get; set; }
 
-    public virtual DbSet<vw_ExpensesByCategory> vw_ExpensesByCategories { get; set; }
+    public virtual DbSet<VwExpensesByCategory> VwExpensesByCategories { get; set; }
 
-    public virtual DbSet<vw_ExpensesSummaryMonthly> vw_ExpensesSummaryMonthlies { get; set; }
+    public virtual DbSet<VwExpensesSummaryMonthly> VwExpensesSummaryMonthlies { get; set; }
 
-    public virtual DbSet<vw_GrossProfitMonthly> vw_GrossProfitMonthlies { get; set; }
+    public virtual DbSet<VwGrossProfitMonthly> VwGrossProfitMonthlies { get; set; }
 
-    public virtual DbSet<vw_InventoryAgeing> vw_InventoryAgeings { get; set; }
+    public virtual DbSet<VwInventoryAgeing> VwInventoryAgeings { get; set; }
 
-    public virtual DbSet<vw_InventoryOverview> vw_InventoryOverviews { get; set; }
+    public virtual DbSet<VwInventoryOverview> VwInventoryOverviews { get; set; }
 
-    public virtual DbSet<vw_InventoryRepairSummary> vw_InventoryRepairSummaries { get; set; }
+    public virtual DbSet<VwInventoryRepairSummary> VwInventoryRepairSummaries { get; set; }
 
-    public virtual DbSet<vw_InventorySummary> vw_InventorySummaries { get; set; }
+    public virtual DbSet<VwInventorySummary> VwInventorySummaries { get; set; }
 
-    public virtual DbSet<vw_ModelInventoryPerformance> vw_ModelInventoryPerformances { get; set; }
+    public virtual DbSet<VwModelInventoryPerformance> VwModelInventoryPerformances { get; set; }
 
-    public virtual DbSet<vw_PopularModel> vw_PopularModels { get; set; }
+    public virtual DbSet<VwPopularModel> VwPopularModels { get; set; }
 
-    public virtual DbSet<vw_SalesSummaryMonthly> vw_SalesSummaryMonthlies { get; set; }
+    public virtual DbSet<VwSalesSummaryMonthly> VwSalesSummaryMonthlies { get; set; }
 
-    public virtual DbSet<vw_SupplierCreditBalance> vw_SupplierCreditBalances { get; set; }
+    public virtual DbSet<VwSupplierCreditBalance> VwSupplierCreditBalances { get; set; }
 
-    public virtual DbSet<vw_SupplierReturnSummary> vw_SupplierReturnSummaries { get; set; }
+    public virtual DbSet<VwSupplierReturnSummary> VwSupplierReturnSummaries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -548,6 +552,8 @@ public partial class StockPilotDbContext : DbContext
 
             entity.HasIndex(e => e.PurchaseLineId, "IX_InventoryItem_PurchaseLine");
 
+            entity.HasIndex(e => e.PurchaseReceiptLineId, "IX_InventoryItem_PurchaseReceiptLine");
+
             entity.HasIndex(e => new { e.InventoryStatus, e.ItemCondition }, "IX_InventoryItem_Status");
 
             entity.HasIndex(e => e.InternalAssetTag, "UX_InventoryItem_AssetTag")
@@ -576,6 +582,10 @@ public partial class StockPilotDbContext : DbContext
             entity.HasOne(d => d.PurchaseLine).WithMany(p => p.InventoryItems)
                 .HasForeignKey(d => d.PurchaseLineId)
                 .HasConstraintName("FK_InventoryItem_PurchaseLine");
+
+            entity.HasOne(d => d.PurchaseReceiptLine).WithMany(p => p.InventoryItems)
+                .HasForeignKey(d => d.PurchaseReceiptLineId)
+                .HasConstraintName("FK_InventoryItem_PurchaseReceiptLine");
         });
 
         modelBuilder.Entity<InventoryItemAttachment>(entity =>
@@ -991,6 +1001,59 @@ public partial class StockPilotDbContext : DbContext
                 .HasConstraintName("FK_PurchaseLine_TaxCode");
         });
 
+        modelBuilder.Entity<PurchaseReceipt>(entity =>
+        {
+            entity.ToTable("PurchaseReceipt");
+
+            entity.HasIndex(e => e.PurchaseBatchId, "IX_PurchaseReceipt_PurchaseBatch");
+
+            entity.HasIndex(e => e.ReceivedDate, "IX_PurchaseReceipt_ReceivedDate");
+
+            entity.HasIndex(e => e.ReceiptNumber, "UX_PurchaseReceipt_ReceiptNumber")
+                .IsUnique()
+                .HasFilter("([ReceiptNumber] IS NOT NULL)");
+
+            entity.Property(e => e.CreatedAtUtc)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_PurchaseReceipt_CreatedAtUtc");
+            entity.Property(e => e.DeletedAtUtc).HasPrecision(0);
+            entity.Property(e => e.DeletedReason).HasMaxLength(1000);
+            entity.Property(e => e.ReceiptNumber).HasMaxLength(100);
+            entity.Property(e => e.Remarks).HasMaxLength(4000);
+            entity.Property(e => e.SupplierReference).HasMaxLength(200);
+
+            entity.HasOne(d => d.PurchaseBatch).WithMany(p => p.PurchaseReceipts)
+                .HasForeignKey(d => d.PurchaseBatchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceipt_PurchaseBatch");
+        });
+
+        modelBuilder.Entity<PurchaseReceiptLine>(entity =>
+        {
+            entity.ToTable("PurchaseReceiptLine");
+
+            entity.HasIndex(e => e.PurchaseLineId, "IX_PurchaseReceiptLine_PurchaseLine");
+
+            entity.HasIndex(e => e.PurchaseReceiptId, "IX_PurchaseReceiptLine_Receipt");
+
+            entity.Property(e => e.CreatedAtUtc)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_PurchaseReceiptLine_CreatedAtUtc");
+            entity.Property(e => e.DeletedAtUtc).HasPrecision(0);
+            entity.Property(e => e.DeletedReason).HasMaxLength(1000);
+            entity.Property(e => e.Remarks).HasMaxLength(2000);
+
+            entity.HasOne(d => d.PurchaseLine).WithMany(p => p.PurchaseReceiptLines)
+                .HasForeignKey(d => d.PurchaseLineId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceiptLine_PurchaseLine");
+
+            entity.HasOne(d => d.PurchaseReceipt).WithMany(p => p.PurchaseReceiptLines)
+                .HasForeignKey(d => d.PurchaseReceiptId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceiptLine_Receipt");
+        });
+
         modelBuilder.Entity<Sale>(entity =>
         {
             entity.ToTable("Sale");
@@ -1330,7 +1393,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TaxRate).HasColumnType("decimal(9, 4)");
         });
 
-        modelBuilder.Entity<vw_CustomerOutstandingBalance>(entity =>
+        modelBuilder.Entity<VwCustomerOutstandingBalance>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1345,7 +1408,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.SaleTotal).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_CustomerRefundsMonthly>(entity =>
+        modelBuilder.Entity<VwCustomerRefundsMonthly>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1356,7 +1419,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.ReversedRefundAmount).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_DashboardExpenseKpi>(entity =>
+        modelBuilder.Entity<VwDashboardExpenseKpi>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1369,7 +1432,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.OutstandingExpenseBalance).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_DashboardInventoryKpi>(entity =>
+        modelBuilder.Entity<VwDashboardInventoryKpi>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1378,7 +1441,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.KnownAcquisitionCost).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_DashboardOverview>(entity =>
+        modelBuilder.Entity<VwDashboardOverview>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1406,7 +1469,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalPartsCost).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_DashboardRepairKpi>(entity =>
+        modelBuilder.Entity<VwDashboardRepairKpi>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1418,7 +1481,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalPartsCost).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_DashboardSalesKpi>(entity =>
+        modelBuilder.Entity<VwDashboardSalesKpi>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1433,7 +1496,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.CurrentYearSalesBeforeTax).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_DashboardSupplierKpi>(entity =>
+        modelBuilder.Entity<VwDashboardSupplierKpi>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1445,7 +1508,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalExpectedSettlement).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_ExpensesByCategory>(entity =>
+        modelBuilder.Entity<VwExpensesByCategory>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1459,7 +1522,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalTax).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_ExpensesSummaryMonthly>(entity =>
+        modelBuilder.Entity<VwExpensesSummaryMonthly>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1471,7 +1534,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalTax).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_GrossProfitMonthly>(entity =>
+        modelBuilder.Entity<VwGrossProfitMonthly>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1482,7 +1545,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.NetSalesBeforeTax).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_InventoryAgeing>(entity =>
+        modelBuilder.Entity<VwInventoryAgeing>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1500,7 +1563,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.WorkflowStage).HasMaxLength(30);
         });
 
-        modelBuilder.Entity<vw_InventoryOverview>(entity =>
+        modelBuilder.Entity<VwInventoryOverview>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1521,7 +1584,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.WorkflowStage).HasMaxLength(30);
         });
 
-        modelBuilder.Entity<vw_InventoryRepairSummary>(entity =>
+        modelBuilder.Entity<VwInventoryRepairSummary>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1536,7 +1599,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalKnownRepairCost).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_InventorySummary>(entity =>
+        modelBuilder.Entity<VwInventorySummary>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1549,7 +1612,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.WorkflowStage).HasMaxLength(30);
         });
 
-        modelBuilder.Entity<vw_ModelInventoryPerformance>(entity =>
+        modelBuilder.Entity<VwModelInventoryPerformance>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1562,7 +1625,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.ModelNumber).HasMaxLength(150);
         });
 
-        modelBuilder.Entity<vw_PopularModel>(entity =>
+        modelBuilder.Entity<VwPopularModel>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1575,7 +1638,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.NetSalesBeforeTax).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_SalesSummaryMonthly>(entity =>
+        modelBuilder.Entity<VwSalesSummaryMonthly>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1587,7 +1650,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.TotalTax).HasColumnType("decimal(38, 4)");
         });
 
-        modelBuilder.Entity<vw_SupplierCreditBalance>(entity =>
+        modelBuilder.Entity<VwSupplierCreditBalance>(entity =>
         {
             entity
                 .HasNoKey()
@@ -1602,7 +1665,7 @@ public partial class StockPilotDbContext : DbContext
             entity.Property(e => e.SupplierName).HasMaxLength(200);
         });
 
-        modelBuilder.Entity<vw_SupplierReturnSummary>(entity =>
+        modelBuilder.Entity<VwSupplierReturnSummary>(entity =>
         {
             entity
                 .HasNoKey()

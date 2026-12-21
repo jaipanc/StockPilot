@@ -1,4 +1,7 @@
-﻿namespace StockPilot.Infrastructure.Data.Entities;
+﻿using System;
+using System.Collections.Generic;
+
+namespace StockPilot.Infrastructure.Data.Entities;
 
 public partial class PartyRole
 {

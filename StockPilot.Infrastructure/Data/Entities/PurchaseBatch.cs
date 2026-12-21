@@ -31,6 +31,8 @@ public partial class PurchaseBatch
 
     public virtual ICollection<PurchaseLine> PurchaseLines { get; set; } = new List<PurchaseLine>();
 
+    public virtual ICollection<PurchaseReceipt> PurchaseReceipts { get; set; } = new List<PurchaseReceipt>();
+
     public virtual ICollection<SupplierCreditApplication> SupplierCreditApplications { get; set; } = new List<SupplierCreditApplication>();
 
     public virtual Party? SupplierParty { get; set; }
