@@ -1,0 +1,163 @@
+﻿@page "/suppliers"
+@using StockPilot.Application.Abstractions.Purchasing
+@using StockPilot.Application.Features.Purchasing
+@inject ISupplierService SupplierService
+
+<PageTitle>Suppliers | StockPilot</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Suppliers</h1>
+        <p class="text-muted mb-0">
+            Manage your suppliers and their contact information.
+        </p>
+    </div>
+    <a href="/suppliers/new" class="btn btn-primary">
+        + Add Supplier
+    </a>
+</div>
+
+@if (isLoading)
+{
+    <p>Loading suppliers...</p>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger">
+        @errorMessage
+    </div>
+}
+else
+{
+    <div class="card p-3 mb-3">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label">Search suppliers</label>
+                <input class="form-control"
+                       placeholder="Search name, contact, email or phone..."
+                       @bind="searchText"
+                       @bind:event="oninput" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Status</label>
+                <select class="form-select" @bind="statusFilter">
+                    <option value="All">All suppliers</option>
+                    <option value="Active">Active only</option>
+                    <option value="Inactive">Inactive only</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">
+            @FilteredSuppliers.Count() supplier(s) found
+        </span>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Contact</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (!FilteredSuppliers.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                No suppliers found.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var supplier in FilteredSuppliers)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@supplier.DisplayName</strong>
+                                    <div class="small text-muted">
+                                        @supplier.PartyType
+                                    </div>
+                                </td>
+
+                                <td>@(supplier.ContactName ?? "-")</td>
+
+                                <td>@(supplier.Phone ?? "-")</td>
+
+                                <td>@(supplier.Email ?? "-")</td>
+
+                                <td>
+                                    @string.Join(", ",
+                                        new[] { supplier.City, supplier.Province }
+                                            .Where(x => !string.IsNullOrWhiteSpace(x)))
+                                </td>
+
+                                <td>
+                                    @if (supplier.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<SupplierListDto> suppliers = [];
+    private string searchText = string.Empty;
+    private string statusFilter = "All";
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private IEnumerable<SupplierListDto> FilteredSuppliers =>
+        suppliers.Where(s =>
+            (statusFilter == "All" ||
+             (statusFilter == "Active" && s.IsActive) ||
+             (statusFilter == "Inactive" && !s.IsActive))
+            &&
+            (string.IsNullOrWhiteSpace(searchText) ||
+             Contains(s.DisplayName, searchText) ||
+             Contains(s.ContactName, searchText) ||
+             Contains(s.Email, searchText) ||
+             Contains(s.Phone, searchText)));
+
+    private static bool Contains(string? source, string search) =>
+        source?.Contains(search, StringComparison.OrdinalIgnoreCase) == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await SupplierService.GetAllAsync();
+            suppliers = result.ToList();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to load suppliers. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

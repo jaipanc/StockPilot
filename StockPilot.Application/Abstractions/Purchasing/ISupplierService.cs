@@ -4,6 +4,14 @@ namespace StockPilot.Application.Abstractions.Purchasing;
 
 public interface ISupplierService
 {
-    Task<IReadOnlyList<SupplierListDto>> GetAllAsync(
-        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SupplierListDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<long> CreateAsync(
+        CreateSupplierRequest request,
+        CancellationToken cancellationToken = default
+    );
+    Task UpdateAsync(
+        long partyId,
+        UpdateSupplierRequest request,
+        CancellationToken cancellationToken = default
+    );
 }
