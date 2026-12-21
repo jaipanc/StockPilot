@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Internal;
 using StockPilot.Application.Abstractions.Purchasing;
 using StockPilot.Application.Features.Purchasing;
 using StockPilot.Infrastructure.Data;
@@ -30,6 +31,12 @@ public class SupplierService(IDbContextFactory<StockPilotDbContext> dbContextFac
                 City = p.City,
                 Province = p.Province,
                 IsActive = p.IsActive,
+                CompanyName = p.CompanyName,
+                AddressLine1 = p.AddressLine1,
+                AddressLine2 = p.AddressLine2,
+                PostalCode = p.PostalCode,
+                CountryCode = p.CountryCode,
+                Notes = p.Notes
             })
             .ToListAsync(cancellationToken);
     }
@@ -85,5 +92,72 @@ public class SupplierService(IDbContextFactory<StockPilotDbContext> dbContextFac
         await db.SaveChangesAsync(cancellationToken);
 
         return supplier.PartyId;
+    }
+
+    public async Task UpdateAsync(
+    long partyId,
+    UpdateSupplierRequest request,
+    CancellationToken cancellationToken = default)
+    {
+        if (partyId <= 0)
+            throw new ArgumentException("Invalid supplier ID.");
+
+        if (string.IsNullOrWhiteSpace(request.DisplayName))
+            throw new ArgumentException("Supplier name is required.");
+
+        if (request.PartyType is not ("Individual" or "Business" or "Other"))
+            throw new ArgumentException("Invalid party type.");
+
+        await using var db =
+            await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var supplier = await db.Parties
+            .Where(p => p.PartyId == partyId)
+            .Where(p => p.RoleCodes.Any(r => r.RoleCode == "SUPPLIER"))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (supplier == null)
+            throw new InvalidOperationException("Supplier not found.");
+
+        supplier.DisplayName = request.DisplayName.Trim();
+        supplier.PartyType = request.PartyType;
+        supplier.CompanyName = request.CompanyName?.Trim();
+        supplier.ContactName = request.ContactName?.Trim();
+        supplier.Phone = request.Phone?.Trim();
+        supplier.Email = request.Email?.Trim();
+        supplier.AddressLine1 = request.AddressLine1?.Trim();
+        supplier.AddressLine2 = request.AddressLine2?.Trim();
+        supplier.City = request.City?.Trim();
+        supplier.Province = request.Province?.Trim();
+        supplier.PostalCode = request.PostalCode?.Trim();
+        supplier.CountryCode = request.CountryCode?.Trim();
+        supplier.Notes = request.Notes?.Trim();
+
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetActiveStatusAsync(
+    long partyId,
+    bool isActive,
+    CancellationToken cancellationToken = default)
+    {
+        if (partyId <= 0)
+            throw new ArgumentException("Invalid supplier ID.");
+
+        await using var db =
+            await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var supplier = await db.Parties
+            .Where(p => p.PartyId == partyId)
+            .Where(p => p.RoleCodes.Any(r => r.RoleCode == "SUPPLIER"))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (supplier == null)
+            throw new InvalidOperationException("Supplier not found.");
+
+        supplier.IsActive = isActive;
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

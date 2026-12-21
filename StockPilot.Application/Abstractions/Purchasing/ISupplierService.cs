@@ -14,4 +14,8 @@ public interface ISupplierService
         UpdateSupplierRequest request,
         CancellationToken cancellationToken = default
     );
+    Task SetActiveStatusAsync(
+    long partyId,
+    bool isActive,
+    CancellationToken cancellationToken = default);
 }

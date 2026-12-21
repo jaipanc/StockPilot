@@ -1,0 +1,217 @@
+﻿@page "/suppliers/edit/{PartyId:long}"
+
+@using StockPilot.Application.Features.Purchasing
+@inject StockPilot.Application.Abstractions.Purchasing.ISupplierService SupplierService
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Supplier - StockPilot</PageTitle>
+
+<h3>Edit Supplier</h3>
+
+@if (isLoading)
+{
+    <p>Loading supplier...</p>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+    <button class="btn btn-secondary" @onclick="Cancel">Back</button>
+}
+else if (request != null)
+{
+    <EditForm Model="request" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <label class="form-label">Display Name *</label>
+                <InputText class="form-control"
+                           @bind-Value="request.DisplayName" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Party Type *</label>
+                <InputSelect class="form-select"
+                             @bind-Value="request.PartyType">
+                    <option value="Business">Business</option>
+                    <option value="Individual">Individual</option>
+                    <option value="Other">Other</option>
+                </InputSelect>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Company Name</label>
+                <InputText class="form-control"
+                           @bind-Value="request.CompanyName" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Contact Name</label>
+                <InputText class="form-control"
+                           @bind-Value="request.ContactName" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Phone</label>
+                <InputText class="form-control"
+                           @bind-Value="request.Phone" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <InputText class="form-control"
+                           @bind-Value="request.Email" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Address Line 1</label>
+                <InputText class="form-control"
+                           @bind-Value="request.AddressLine1" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Address Line 2</label>
+                <InputText class="form-control"
+                           @bind-Value="request.AddressLine2" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">City</label>
+                <InputText class="form-control"
+                           @bind-Value="request.City" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Province</label>
+                <InputText class="form-control"
+                           @bind-Value="request.Province" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Postal Code</label>
+                <InputText class="form-control"
+                           @bind-Value="request.PostalCode" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Country Code</label>
+                <InputText class="form-control"
+                           @bind-Value="request.CountryCode" />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Notes</label>
+                <InputTextArea class="form-control"
+                               @bind-Value="request.Notes" />
+            </div>
+
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(saveError))
+        {
+            <div class="alert alert-danger mt-3">@saveError</div>
+        }
+
+        <div class="mt-4">
+            <button type="submit"
+                    class="btn btn-primary"
+                    disabled="@isSaving">
+                @(isSaving ? "Saving..." : "Save Changes")
+            </button>
+
+            <button type="button"
+                    class="btn btn-secondary ms-2"
+                    @onclick="Cancel"
+                    disabled="@isSaving">
+                Cancel
+            </button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public long PartyId { get; set; }
+
+    private UpdateSupplierRequest? request;
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? errorMessage;
+    private string? saveError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        request = null;
+
+        try
+        {
+            var suppliers = await SupplierService.GetAllAsync();
+
+            var supplier = suppliers.FirstOrDefault(
+                s => s.PartyId == PartyId);
+
+            if (supplier == null)
+            {
+                errorMessage = "Supplier not found.";
+                return;
+            }
+
+            request = new UpdateSupplierRequest
+            {
+                DisplayName = supplier.DisplayName,
+                PartyType = supplier.PartyType,
+                CompanyName = supplier.CompanyName,
+                ContactName = supplier.ContactName,
+                Phone = supplier.Phone,
+                Email = supplier.Email,
+                AddressLine1 = supplier.AddressLine1,
+                AddressLine2 = supplier.AddressLine2,
+                City = supplier.City,
+                Province = supplier.Province,
+                PostalCode = supplier.PostalCode,
+                CountryCode = supplier.CountryCode,
+                Notes = supplier.Notes
+            };
+        }
+        catch
+        {
+            errorMessage = "Unable to load supplier.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (request == null || isSaving)
+            return;
+
+        isSaving = true;
+        saveError = null;
+
+        try
+        {
+            await SupplierService.UpdateAsync(PartyId, request);
+            Navigation.NavigateTo("/suppliers");
+        }
+        catch
+        {
+            saveError = "Unable to save supplier changes.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/suppliers");
+    }
+}
